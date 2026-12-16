@@ -2,7 +2,7 @@
 
 Controle financeiro pessoal: despesas, receitas, orçamentos e sugestões, com conta de usuário e dados salvos na nuvem.
 
-**Acesse:** https://danlucena4.github.io/Controlador-de-Despesas/
+**Acesse:** https://danlucena4.github.io/despesas/
 
 ## Funcionalidades
 - **Conta de usuário**: cadastro com nome, e-mail e senha, login com Google, recuperação de senha
