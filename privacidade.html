@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Termos de Uso e Privacidade · Controlador de Despesas</title>
+  <meta name="description" content="Termos de uso e política de privacidade do Controlador de Despesas." />
+  <meta name="theme-color" content="#111827" />
+  <link rel="icon" href="icon.svg?v=4" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css?v=4" />
+  <script>
+    (function () {
+      var p = localStorage.getItem('meubolso:theme') || 'system';
+      var dark = p === 'dark' || (p === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    })();
+  </script>
+  <style>
+    .legal { max-width: 760px; margin: 0 auto; padding: calc(28px + var(--safe-top)) 20px calc(56px + var(--safe-bottom)); }
+    .legal-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 36px; }
+    .legal-top a.brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-size: 15px; }
+    .legal-top a.brand:hover { text-decoration: none; }
+    .legal h1 { font-size: clamp(26px, 5vw, 34px); font-weight: 700; margin-bottom: 6px; }
+    .legal .updated { color: var(--muted); font-size: 13.5px; margin: 0 0 28px; }
+    .legal h2 { font-size: 17px; font-weight: 700; margin: 32px 0 10px; }
+    .legal p, .legal li { color: var(--text-2); font-size: 15px; line-height: 1.7; }
+    .legal ul { padding-left: 20px; margin: 8px 0; }
+    .legal li { margin-bottom: 6px; }
+    .legal .summary { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 22px; margin-bottom: 8px; }
+    .legal .summary ul { margin: 0; }
+    .legal footer { margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <main class="legal">
+    <div class="legal-top">
+      <a class="brand" href="./"><img src="icon.svg?v=4" alt="" width="32" height="32" /><span class="wordmark"><strong>Controlador</strong><span>de Despesas</span></span></a>
+      <a class="btn sm" href="./">Voltar ao app</a>
+    </div>
+
+    <h1>Termos de Uso e Privacidade</h1>
+    <p class="updated">Última atualização: 16 de dezembro de 2026</p>
+
+    <div class="summary">
+      <ul>
+        <li>O app é <strong>gratuito</strong> e não exibe anúncios.</li>
+        <li>Seus lançamentos são <strong>visíveis só para você</strong> no app.</li>
+        <li>Nós <strong>não vendemos nem compartilhamos</strong> seus dados.</li>
+        <li>Você pode <strong>exportar ou excluir tudo</strong> quando quiser.</li>
+      </ul>
+    </div>
+
+    <h2>1. O que é o Controlador de Despesas</h2>
+    <p>É uma ferramenta gratuita para registrar receitas e despesas pessoais, acompanhar orçamentos e visualizar para onde vai o seu dinheiro. É um projeto independente, oferecido "no estado em que se encontra", sem garantia de disponibilidade contínua.</p>
+
+    <h2>2. Quais dados coletamos</h2>
+    <ul>
+      <li><strong>Dados da conta:</strong> nome e e-mail (ou os dados básicos da sua conta Google, se escolher entrar com ela).</li>
+      <li><strong>Dados que você registra:</strong> lançamentos (valor, descrição, categoria, data, forma de pagamento, observações) e limites de orçamento.</li>
+      <li><strong>Preferências locais:</strong> o tema escolhido (claro/escuro) fica salvo apenas no seu navegador.</li>
+    </ul>
+    <p>Não coletamos CPF, dados bancários, senhas de banco ou localização. Não usamos ferramentas de rastreamento ou publicidade. Nunca informe dados sensíveis nos campos de descrição ou observação.</p>
+
+    <h2>3. Onde os dados ficam</h2>
+    <p>Os dados são armazenados no <strong>Firebase</strong>, serviço de nuvem do Google, com conexão criptografada (HTTPS). As senhas são gerenciadas pelo Firebase Authentication e não ficam acessíveis a ninguém, nem ao responsável pelo app. Regras de segurança garantem que cada conta só consegue ler e alterar os próprios dados.</p>
+
+    <h2>4. Quem tem acesso</h2>
+    <p>No aplicativo, somente você vê seus lançamentos. Por limitação técnica de qualquer serviço desse tipo, o responsável pelo projeto tem acesso administrativo ao banco de dados; esse acesso é usado apenas para manutenção e resolução de problemas, nunca para análise, venda ou compartilhamento das suas informações.</p>
+
+    <h2>5. Seus direitos (LGPD)</h2>
+    <p>Conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018), você pode a qualquer momento:</p>
+    <ul>
+      <li><strong>Acessar e corrigir</strong> seus dados diretamente no app.</li>
+      <li><strong>Exportar</strong> tudo em CSV ou backup (Configurações → Seus dados).</li>
+      <li><strong>Excluir</strong> sua conta e todos os lançamentos de forma definitiva (Configurações → Excluir conta). A exclusão é imediata e não pode ser desfeita.</li>
+    </ul>
+
+    <h2>6. Responsabilidades</h2>
+    <p>O app é uma ferramenta de organização pessoal e <strong>não constitui consultoria financeira</strong>. As sugestões exibidas são automáticas, baseadas apenas nos lançamentos que você registrou. Recomendamos exportar um backup periodicamente. Não nos responsabilizamos por decisões financeiras tomadas com base no app nem por indisponibilidades do serviço.</p>
+
+    <h2>7. Uso adequado</h2>
+    <p>A conta é pessoal. Não é permitido usar o app para fins ilegais, tentar acessar dados de outras pessoas ou sobrecarregar o serviço de forma intencional. Contas com uso abusivo podem ser removidas.</p>
+
+    <h2>8. Alterações e contato</h2>
+    <p>Estes termos podem ser atualizados; a data no topo indica a versão vigente. Dúvidas, sugestões ou pedidos relacionados aos seus dados podem ser enviados em <a href="https://github.com/danlucena4/despesas/issues" target="_blank" rel="noopener">github.com/danlucena4/despesas/issues</a>.</p>
+
+    <footer>Controlador de Despesas · Gratuito e sem anúncios</footer>
+  </main>
+</body>
+</html>
