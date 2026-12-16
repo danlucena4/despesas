@@ -2,213 +2,416 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Meu Bolso · Controle de despesas</title>
-  <meta name="description" content="Controle simples das suas despesas e receitas, direto no navegador." />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Meu Bolso · Controle financeiro pessoal</title>
+  <meta name="description" content="Controle suas despesas e receitas com segurança. Seus dados salvos na nuvem, em qualquer aparelho." />
   <meta name="theme-color" content="#0f766e" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
   <script>
-    // aplica o tema antes de renderizar para evitar "piscar"
     (function () {
       try {
-        var d = JSON.parse(localStorage.getItem('meubolso:v1') || '{}');
-        var t = (d.settings && d.settings.theme) || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        var t = localStorage.getItem('meubolso:theme') || 'system';
+        if (t === 'system') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         document.documentElement.dataset.theme = t;
       } catch (e) {}
     })();
   </script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <img src="icon.svg" alt="" width="32" height="32" />
-      <span>Meu Bolso</span>
+  <!-- Ícones (lucide, MIT) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-dashboard" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></symbol>
+      <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></symbol>
+      <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+      <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+      <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-14.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol>
+      <symbol id="i-up" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="m7 7 10 10"/><path d="M17 7v10H7"/></symbol>
+      <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></symbol>
+      <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+      <symbol id="i-trend" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+      <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></symbol>
+      <symbol id="i-pie" viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+      <symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol>
+      <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M9.94 14.06 12 21l2.06-6.94L21 12l-6.94-2.06L12 3 9.94 9.94 3 12z"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- Carregando -->
+  <div id="splash" class="splash">
+    <img src="icon.svg" alt="" width="56" height="56" />
+    <div class="spinner"></div>
+  </div>
+
+  <!-- Firebase ainda não configurado -->
+  <section id="setupScreen" class="setup" hidden>
+    <div class="setup-card">
+      <img src="icon.svg" alt="" width="48" height="48" />
+      <h1>Quase lá!</h1>
+      <p>O Meu Bolso precisa ser conectado a um projeto do Firebase para guardar contas e dados com segurança.</p>
+      <p class="muted">Preencha <code>js/firebase-config.js</code> com as credenciais do seu projeto. O passo a passo está no README do repositório.</p>
     </div>
-    <div class="month-nav" aria-label="Mês selecionado">
-      <button class="icon-btn" id="prevMonth" aria-label="Mês anterior">‹</button>
-      <button class="month-label" id="monthLabel" title="Voltar para o mês atual">—</button>
-      <button class="icon-btn" id="nextMonth" aria-label="Próximo mês">›</button>
-    </div>
-    <div class="top-actions">
-      <button class="icon-btn" id="themeToggle" aria-label="Alternar tema" title="Alternar tema">◐</button>
-      <button class="icon-btn" id="menuBtn" aria-label="Mais opções" title="Mais opções">⋯</button>
-      <div class="menu" id="menu" hidden>
-        <button data-action="budgets">🎯 Definir orçamentos</button>
-        <button data-action="export-csv">📄 Exportar CSV (mês)</button>
-        <button data-action="export-csv-all">📄 Exportar CSV (tudo)</button>
-        <button data-action="backup">💾 Baixar backup</button>
-        <button data-action="restore">📂 Restaurar backup</button>
-        <hr />
-        <button data-action="clear" class="danger">🗑️ Apagar todos os dados</button>
+  </section>
+
+  <!-- Login / cadastro -->
+  <section id="authScreen" class="auth" hidden>
+    <div class="auth-hero">
+      <div class="auth-brand"><img src="icon.svg" alt="" width="40" height="40" /><span>Meu Bolso</span></div>
+      <div class="auth-hero-body">
+        <h1>Seu dinheiro organizado, sem complicação.</h1>
+        <p>Registre gastos e receitas em segundos, acompanhe orçamentos e receba sugestões para guardar mais todo mês.</p>
+        <ul class="auth-features">
+          <li><svg class="i"><use href="#i-cloud"/></svg><span><strong>Salvo na nuvem</strong> — seus dados nunca se perdem.</span></li>
+          <li><svg class="i"><use href="#i-phone"/></svg><span><strong>Em qualquer aparelho</strong> — celular e computador sincronizados.</span></li>
+          <li><svg class="i"><use href="#i-shield"/></svg><span><strong>Privado</strong> — só você acessa as suas informações.</span></li>
+          <li><svg class="i"><use href="#i-bulb"/></svg><span><strong>Sugestões inteligentes</strong> — descubra para onde vai o dinheiro.</span></li>
+        </ul>
       </div>
-      <input type="file" id="restoreInput" accept="application/json,.json" hidden />
+      <p class="auth-hero-foot">Gratuito · Sem anúncios</p>
     </div>
-  </header>
 
-  <main class="container">
-    <section class="cards" aria-label="Resumo do mês">
-      <article class="card stat income">
-        <span class="stat-label">Receitas</span>
-        <strong class="stat-value" id="sumIncome">R$ 0,00</strong>
-        <span class="stat-sub" id="subIncome">&nbsp;</span>
-      </article>
-      <article class="card stat expense">
-        <span class="stat-label">Despesas</span>
-        <strong class="stat-value" id="sumExpense">R$ 0,00</strong>
-        <span class="stat-sub" id="subExpense">&nbsp;</span>
-      </article>
-      <article class="card stat balance">
-        <span class="stat-label">Saldo do mês</span>
-        <strong class="stat-value" id="sumBalance">R$ 0,00</strong>
-        <span class="stat-sub" id="subBalance">&nbsp;</span>
-      </article>
-      <article class="card stat projection">
-        <span class="stat-label" id="projLabel">Projeção de gastos</span>
-        <strong class="stat-value" id="sumProjection">—</strong>
-        <span class="stat-sub" id="subProjection">&nbsp;</span>
-      </article>
-    </section>
+    <div class="auth-panel">
+      <div class="auth-card">
+        <div class="auth-brand mobile-only"><img src="icon.svg" alt="" width="36" height="36" /><span>Meu Bolso</span></div>
+        <h2 id="authTitle">Bem-vindo de volta</h2>
+        <p class="muted" id="authSubtitle">Entre para ver suas finanças.</p>
 
-    <div class="banner" id="fixedBanner" hidden>
-      <span id="fixedBannerText"></span>
-      <div class="banner-actions">
-        <button class="btn small" id="launchFixed">Lançar agora</button>
-        <button class="btn small ghost" id="dismissFixed">Agora não</button>
+        <div class="segmented" role="tablist">
+          <button type="button" role="tab" data-auth-tab="login" class="active">Entrar</button>
+          <button type="button" role="tab" data-auth-tab="signup">Criar conta</button>
+        </div>
+
+        <form id="authForm" novalidate>
+          <label class="field" id="nameField" hidden>
+            <span>Seu nome</span>
+            <input name="name" autocomplete="name" placeholder="Como quer ser chamado?" maxlength="60" />
+          </label>
+          <label class="field">
+            <span>E-mail</span>
+            <input name="email" type="email" autocomplete="email" placeholder="voce@email.com" required />
+          </label>
+          <label class="field" id="passwordField">
+            <span class="field-row"><span>Senha</span><a href="#" id="forgotLink" class="link-sm">Esqueci a senha</a></span>
+            <span class="pw-wrap">
+              <input name="password" type="password" autocomplete="current-password" placeholder="••••••••" minlength="6" required />
+              <button type="button" class="pw-toggle" id="pwToggle" aria-label="Mostrar senha">Mostrar</button>
+            </span>
+          </label>
+          <p class="form-error" id="authError" hidden></p>
+          <p class="form-ok" id="authOk" hidden></p>
+          <button type="submit" class="btn primary block lg" id="authSubmit">Entrar</button>
+        </form>
+
+        <div class="divider"><span>ou</span></div>
+        <button type="button" class="btn block lg google" id="googleBtn">
+          <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+          Continuar com Google
+        </button>
+        <p class="auth-legal muted">Ao continuar, você concorda em usar o Meu Bolso para fins pessoais. Seus dados são privados e você pode excluí-los a qualquer momento.</p>
       </div>
     </div>
+  </section>
 
-    <div class="grid">
-      <section class="card panel transactions-panel">
-        <div class="panel-head">
-          <h2>Lançamentos</h2>
-          <button class="btn primary" id="addBtn">+ Novo lançamento</button>
+  <!-- App -->
+  <div id="appShell" class="shell" hidden>
+    <aside class="sidebar">
+      <div class="sb-brand"><img src="icon.svg" alt="" width="34" height="34" /><span>Meu Bolso</span></div>
+      <nav class="sb-nav">
+        <a href="#/painel" data-nav="painel"><svg class="i"><use href="#i-dashboard"/></svg>Visão geral</a>
+        <a href="#/lancamentos" data-nav="lancamentos"><svg class="i"><use href="#i-receipt"/></svg>Lançamentos</a>
+        <a href="#/orcamentos" data-nav="orcamentos"><svg class="i"><use href="#i-target"/></svg>Orçamentos</a>
+        <a href="#/configuracoes" data-nav="configuracoes"><svg class="i"><use href="#i-settings"/></svg>Configurações</a>
+      </nav>
+      <button class="btn primary block sb-add" data-add><svg class="i"><use href="#i-plus"/></svg>Novo lançamento</button>
+      <div class="sb-user">
+        <div class="avatar" data-avatar>?</div>
+        <div class="sb-user-info">
+          <strong data-user-name>—</strong>
+          <span data-user-email>—</span>
         </div>
-        <div class="filters">
-          <input type="search" id="search" placeholder="Buscar descrição..." aria-label="Buscar" />
-          <select id="filterType" aria-label="Filtrar por tipo">
-            <option value="all">Todos</option>
-            <option value="expense">Despesas</option>
-            <option value="income">Receitas</option>
-          </select>
-          <select id="filterCategory" aria-label="Filtrar por categoria">
-            <option value="all">Todas as categorias</option>
-          </select>
-        </div>
-        <div id="txList" class="tx-list"></div>
-        <div id="emptyState" class="empty" hidden>
-          <div class="empty-emoji">🪙</div>
-          <p><strong>Nenhum lançamento neste mês.</strong></p>
-          <p class="muted">Comece adicionando suas receitas e despesas. Quanto mais você registra, melhores ficam as sugestões.</p>
-          <div class="empty-actions">
-            <button class="btn primary" id="emptyAdd">+ Adicionar o primeiro</button>
-            <button class="btn ghost" id="loadDemo">Ver com dados de exemplo</button>
+        <button class="icon-btn ghost" data-logout title="Sair" aria-label="Sair"><svg class="i"><use href="#i-logout"/></svg></button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-title">
+          <div class="mobile-brand"><img src="icon.svg" alt="" width="30" height="30" /></div>
+          <div>
+            <h1 id="pageTitle">Visão geral</h1>
+            <p id="pageSubtitle" class="muted">&nbsp;</p>
           </div>
         </div>
-      </section>
-
-      <aside class="side">
-        <section class="card panel">
-          <div class="panel-head"><h2>Para onde vai o dinheiro</h2></div>
-          <div id="donutWrap" class="donut-wrap"></div>
-        </section>
-
-        <section class="card panel">
-          <div class="panel-head">
-            <h2>Orçamentos</h2>
-            <button class="btn small ghost" id="editBudgets">Editar</button>
+        <div class="topbar-actions">
+          <div class="month-picker" id="monthPicker">
+            <button class="icon-btn" id="prevMonth" aria-label="Mês anterior"><svg class="i"><use href="#i-left"/></svg></button>
+            <button class="month-label" id="monthLabel" title="Ir para o mês atual">—</button>
+            <button class="icon-btn" id="nextMonth" aria-label="Próximo mês"><svg class="i"><use href="#i-right"/></svg></button>
           </div>
-          <div id="budgetList" class="budget-list"></div>
+          <button class="icon-btn" id="themeToggle" aria-label="Alternar tema" title="Alternar tema"><svg class="i"><use href="#i-moon"/></svg></button>
+          <button class="avatar sm mobile-only" data-go="configuracoes" data-avatar aria-label="Minha conta">?</button>
+        </div>
+      </header>
+
+      <div class="sync-status" id="syncStatus" hidden></div>
+
+      <main class="content">
+        <div class="banner" id="banner" hidden>
+          <span class="banner-icon"><svg class="i"><use href="#i-repeat"/></svg></span>
+          <span id="bannerText" class="banner-text"></span>
+          <div class="banner-actions">
+            <button class="btn sm primary" id="bannerAction">Lançar agora</button>
+            <button class="btn sm ghost" id="bannerDismiss">Agora não</button>
+          </div>
+        </div>
+
+        <!-- VISÃO GERAL -->
+        <section data-view="painel" class="view">
+          <div class="kpis">
+            <article class="kpi kpi-balance">
+              <div class="kpi-head"><span>Saldo do mês</span><span class="kpi-icon"><svg class="i"><use href="#i-wallet"/></svg></span></div>
+              <strong id="kBalance">R$ 0,00</strong>
+              <small id="kBalanceSub">&nbsp;</small>
+            </article>
+            <article class="kpi">
+              <div class="kpi-head"><span>Receitas</span><span class="kpi-icon inc"><svg class="i"><use href="#i-up"/></svg></span></div>
+              <strong id="kIncome">R$ 0,00</strong>
+              <small id="kIncomeSub">&nbsp;</small>
+            </article>
+            <article class="kpi">
+              <div class="kpi-head"><span>Despesas</span><span class="kpi-icon exp"><svg class="i"><use href="#i-down"/></svg></span></div>
+              <strong id="kExpense">R$ 0,00</strong>
+              <small id="kExpenseSub">&nbsp;</small>
+            </article>
+            <article class="kpi">
+              <div class="kpi-head"><span id="kProjLabel">Projeção do mês</span><span class="kpi-icon warn"><svg class="i"><use href="#i-trend"/></svg></span></div>
+              <strong id="kProj">—</strong>
+              <small id="kProjSub">&nbsp;</small>
+            </article>
+          </div>
+
+          <div class="dash-grid">
+            <section class="card col-8">
+              <div class="card-head">
+                <div><h2>Fluxo de caixa</h2><p class="muted">Receitas e despesas dos últimos 6 meses</p></div>
+                <div class="legend-inline"><span class="lg-inc">Receitas</span><span class="lg-exp">Despesas</span></div>
+              </div>
+              <div id="cashflow" class="chart"></div>
+            </section>
+            <section class="card col-4">
+              <div class="card-head"><div><h2>Gastos por categoria</h2><p class="muted">Distribuição no mês</p></div></div>
+              <div id="donut"></div>
+            </section>
+            <section class="card col-7">
+              <div class="card-head">
+                <div><h2>Últimos lançamentos</h2><p class="muted">Movimentações mais recentes do mês</p></div>
+                <a href="#/lancamentos" class="link">Ver todos</a>
+              </div>
+              <div id="recentList" class="tx-list"></div>
+            </section>
+            <section class="card col-5">
+              <div class="card-head"><div><h2><svg class="i accent"><use href="#i-sparkle"/></svg> Sugestões para você</h2><p class="muted">Baseadas nos seus lançamentos</p></div></div>
+              <ul id="insights" class="insights"></ul>
+            </section>
+            <section class="card col-12">
+              <div class="card-head">
+                <div><h2>Orçamentos do mês</h2><p class="muted">Quanto você já usou de cada limite</p></div>
+                <a href="#/orcamentos" class="link">Gerenciar</a>
+              </div>
+              <div id="budgetSummary" class="budget-summary"></div>
+            </section>
+          </div>
         </section>
 
-        <section class="card panel">
-          <div class="panel-head"><h2>💡 Sugestões</h2></div>
-          <ul id="insights" class="insights"></ul>
+        <!-- LANÇAMENTOS -->
+        <section data-view="lancamentos" class="view" hidden>
+          <div class="card">
+            <div class="tx-toolbar">
+              <div class="search">
+                <svg class="i"><use href="#i-search"/></svg>
+                <input type="search" id="search" placeholder="Buscar por descrição ou observação" />
+              </div>
+              <div class="segmented sm" id="typeFilter">
+                <button data-type="all" class="active">Todos</button>
+                <button data-type="expense">Despesas</button>
+                <button data-type="income">Receitas</button>
+              </div>
+              <select id="catFilter" aria-label="Categoria"></select>
+              <button class="btn" id="exportMonth"><svg class="i"><use href="#i-download"/></svg><span>CSV</span></button>
+            </div>
+            <div class="tx-summary" id="txSummary"></div>
+            <div id="txList" class="tx-list"></div>
+          </div>
         </section>
 
-        <section class="card panel">
-          <div class="panel-head"><h2>Últimos 6 meses</h2></div>
-          <div id="barsWrap"></div>
+        <!-- ORÇAMENTOS -->
+        <section data-view="orcamentos" class="view" hidden>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Limites mensais por categoria</h2>
+                <p class="muted">Defina quanto quer gastar por mês em cada categoria. Deixe em branco para não acompanhar.</p>
+              </div>
+              <button class="btn" id="suggestBudgets"><svg class="i"><use href="#i-sparkle"/></svg>Sugerir pela média</button>
+            </div>
+            <form id="budgetForm">
+              <div id="budgetGrid" class="budget-grid"></div>
+              <div class="form-actions">
+                <span class="muted" id="budgetTotal"></span>
+                <button type="submit" class="btn primary">Salvar orçamentos</button>
+              </div>
+            </form>
+          </div>
         </section>
-      </aside>
+
+        <!-- CONFIGURAÇÕES -->
+        <section data-view="configuracoes" class="view" hidden>
+          <div class="settings">
+            <section class="card">
+              <div class="card-head"><div><h2>Perfil</h2><p class="muted">Suas informações de conta</p></div></div>
+              <form id="profileForm" class="settings-form">
+                <div class="profile-row">
+                  <div class="avatar lg" data-avatar>?</div>
+                  <div class="grow">
+                    <label class="field"><span>Nome</span><input name="name" maxlength="60" required /></label>
+                    <label class="field"><span>E-mail</span><input name="email" disabled /></label>
+                  </div>
+                </div>
+                <div class="form-actions"><span></span><button class="btn primary" type="submit">Salvar alterações</button></div>
+              </form>
+            </section>
+
+            <section class="card">
+              <div class="card-head"><div><h2>Aparência</h2><p class="muted">Escolha o tema do aplicativo</p></div></div>
+              <div class="segmented" id="themeSeg">
+                <button data-theme-opt="light">Claro</button>
+                <button data-theme-opt="dark">Escuro</button>
+                <button data-theme-opt="system">Automático</button>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-head"><div><h2>Seus dados</h2><p class="muted">Tudo fica salvo na nuvem automaticamente. Exporte quando quiser.</p></div></div>
+              <div class="settings-actions">
+                <button class="btn" id="exportAll"><svg class="i"><use href="#i-download"/></svg>Exportar tudo (CSV)</button>
+                <button class="btn" id="backupBtn"><svg class="i"><use href="#i-download"/></svg>Baixar backup (JSON)</button>
+                <button class="btn" id="restoreBtn"><svg class="i"><use href="#i-upload"/></svg>Importar backup</button>
+                <button class="btn" id="importLocalBtn" hidden><svg class="i"><use href="#i-upload"/></svg>Importar dados da versão antiga</button>
+                <input type="file" id="restoreInput" accept="application/json,.json" hidden />
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-head"><div><h2>Conta</h2><p class="muted">Segurança e acesso</p></div></div>
+              <div class="settings-actions">
+                <button class="btn" id="changePw">Enviar e-mail para trocar a senha</button>
+                <button class="btn" data-logout><svg class="i"><use href="#i-logout"/></svg>Sair da conta</button>
+              </div>
+              <div class="danger-zone">
+                <div>
+                  <strong>Excluir conta</strong>
+                  <p class="muted">Apaga permanentemente sua conta e todos os lançamentos. Não pode ser desfeito.</p>
+                </div>
+                <button class="btn danger" id="deleteAccountBtn"><svg class="i"><use href="#i-trash"/></svg>Excluir conta</button>
+              </div>
+            </section>
+          </div>
+        </section>
+      </main>
     </div>
 
-    <footer class="foot">
-      Seus dados ficam salvos apenas neste navegador. Faça um <a href="#" id="footBackup">backup</a> de vez em quando.
-    </footer>
-  </main>
+    <nav class="bottom-nav">
+      <a href="#/painel" data-nav="painel"><svg class="i"><use href="#i-dashboard"/></svg><span>Início</span></a>
+      <a href="#/lancamentos" data-nav="lancamentos"><svg class="i"><use href="#i-receipt"/></svg><span>Lançamentos</span></a>
+      <button class="bn-add" data-add aria-label="Novo lançamento"><svg class="i"><use href="#i-plus"/></svg></button>
+      <a href="#/orcamentos" data-nav="orcamentos"><svg class="i"><use href="#i-target"/></svg><span>Orçamentos</span></a>
+      <a href="#/configuracoes" data-nav="configuracoes"><svg class="i"><use href="#i-settings"/></svg><span>Conta</span></a>
+    </nav>
+  </div>
 
-  <button class="fab" id="fab" aria-label="Novo lançamento">+</button>
-
-  <!-- Modal de lançamento -->
-  <dialog id="txDialog">
-    <form id="txForm" method="dialog" novalidate>
-      <h3 id="txDialogTitle">Novo lançamento</h3>
-      <div class="type-toggle" role="radiogroup" aria-label="Tipo">
+  <!-- Modal: lançamento -->
+  <dialog id="txDialog" class="modal">
+    <form id="txForm" novalidate>
+      <div class="modal-head">
+        <h3 id="txTitle">Novo lançamento</h3>
+        <button type="button" class="icon-btn ghost" data-close aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="segmented type-seg">
         <label><input type="radio" name="type" value="expense" checked /><span>Despesa</span></label>
         <label><input type="radio" name="type" value="income" /><span>Receita</span></label>
       </div>
-      <label class="field">
+      <label class="field amount-field">
         <span>Valor</span>
-        <input name="amount" id="amountInput" inputmode="decimal" autocomplete="off" placeholder="0,00" required />
+        <span class="amount-wrap"><span class="cur">R$</span><input name="amount" inputmode="decimal" autocomplete="off" placeholder="0,00" /></span>
       </label>
       <label class="field">
         <span>Descrição</span>
-        <input name="description" maxlength="80" placeholder="Ex.: Mercado da semana" required list="descSuggestions" />
-        <datalist id="descSuggestions"></datalist>
+        <input name="description" maxlength="80" placeholder="Ex.: Mercado da semana" list="descList" autocomplete="off" />
+        <datalist id="descList"></datalist>
       </label>
-      <div class="row">
-        <label class="field">
-          <span>Categoria</span>
-          <select name="category" id="categorySelect"></select>
-        </label>
-        <label class="field">
-          <span>Data</span>
-          <input type="date" name="date" required />
-        </label>
+      <div class="field">
+        <span>Categoria</span>
+        <div class="cat-grid" id="catGrid"></div>
       </div>
-      <div class="row">
+      <div class="row2">
+        <label class="field"><span>Data</span><input type="date" name="date" /></label>
         <label class="field">
           <span>Forma de pagamento</span>
           <select name="method">
-            <option>Pix</option>
-            <option>Cartão de crédito</option>
-            <option>Cartão de débito</option>
-            <option>Dinheiro</option>
-            <option>Boleto</option>
-            <option>Transferência</option>
+            <option>Pix</option><option>Cartão de crédito</option><option>Cartão de débito</option>
+            <option>Dinheiro</option><option>Boleto</option><option>Transferência</option>
           </select>
         </label>
-        <label class="field check">
-          <input type="checkbox" name="fixed" />
-          <span>Fixa (repete todo mês)</span>
-        </label>
       </div>
-      <label class="field">
-        <span>Observação <em class="muted">(opcional)</em></span>
-        <input name="notes" maxlength="140" />
+      <label class="field"><span>Observação <em class="muted">(opcional)</em></span><input name="notes" maxlength="140" /></label>
+      <label class="switch">
+        <input type="checkbox" name="fixed" />
+        <span class="switch-ui"></span>
+        <span><strong>Lançamento fixo</strong><br /><small class="muted">Repete todo mês (aluguel, salário, assinaturas…)</small></span>
       </label>
-      <p class="form-error" id="formError" hidden></p>
-      <div class="dialog-actions">
-        <button type="button" class="btn ghost danger" id="deleteTx" hidden>Excluir</button>
-        <span class="spacer"></span>
-        <button type="button" class="btn ghost" data-close>Cancelar</button>
+      <p class="form-error" id="txError" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost danger" id="txDelete" hidden><svg class="i"><use href="#i-trash"/></svg>Excluir</button>
+        <span class="grow"></span>
+        <button type="button" class="btn" data-close>Cancelar</button>
         <button type="submit" class="btn primary">Salvar</button>
       </div>
     </form>
   </dialog>
 
-  <!-- Modal de orçamentos -->
-  <dialog id="budgetDialog">
-    <form id="budgetForm" method="dialog">
-      <h3>Orçamento mensal por categoria</h3>
-      <p class="muted">Defina um limite de gasto para as categorias que quer acompanhar. Deixe em branco para não acompanhar.</p>
-      <div id="budgetFields" class="budget-fields"></div>
-      <div class="dialog-actions">
-        <span class="spacer"></span>
-        <button type="button" class="btn ghost" data-close>Cancelar</button>
-        <button type="submit" class="btn primary">Salvar</button>
+  <!-- Modal: confirmação genérica -->
+  <dialog id="confirmDialog" class="modal sm">
+    <form id="confirmForm">
+      <h3 id="confirmTitle">Confirmar</h3>
+      <p id="confirmText" class="muted"></p>
+      <label class="field" id="confirmPwField" hidden>
+        <span>Digite sua senha para confirmar</span>
+        <input type="password" name="password" autocomplete="current-password" />
+      </label>
+      <p class="form-error" id="confirmError" hidden></p>
+      <div class="modal-actions">
+        <span class="grow"></span>
+        <button type="button" class="btn" data-close>Cancelar</button>
+        <button type="submit" class="btn primary" id="confirmOk">Confirmar</button>
       </div>
     </form>
   </dialog>
@@ -218,6 +421,6 @@
     <button id="toastAction" class="toast-action" hidden></button>
   </div>
 
-  <script src="app.js"></script>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>
