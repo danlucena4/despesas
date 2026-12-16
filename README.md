@@ -1,4 +1,4 @@
-# Meu Bolso 💰
+# Controlador de Despesas
 
 Controle financeiro pessoal: despesas, receitas, orçamentos e sugestões, com conta de usuário e dados salvos na nuvem.
 

@@ -9,7 +9,7 @@ export const CATEGORIES = {
     { id: 'saude', name: 'Saúde', emoji: '💊', color: '#ef4444', need: true },
     { id: 'educacao', name: 'Educação', emoji: '📚', color: '#8b5cf6', need: true },
     { id: 'lazer', name: 'Lazer', emoji: '🎉', color: '#ec4899', need: false },
-    { id: 'assinaturas', name: 'Assinaturas', emoji: '📺', color: '#14b8a6', need: false },
+    { id: 'assinaturas', name: 'Assinaturas', emoji: '📺', color: '#06b6d4', need: false },
     { id: 'compras', name: 'Compras', emoji: '🛍️', color: '#a855f7', need: false },
     { id: 'pets', name: 'Pets', emoji: '🐾', color: '#b45309', need: false },
     { id: 'outros', name: 'Outros', emoji: '📦', color: '#64748b', need: false },

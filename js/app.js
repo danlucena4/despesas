@@ -1,4 +1,4 @@
-// Meu Bolso — aplicação principal
+// Controlador de Despesas — aplicação principal
 import * as fb from './firebase.js';
 import { CATEGORIES, ALL_CATS, catById } from './categories.js';
 
@@ -29,6 +29,46 @@ const monthName = (y, m) => {
 };
 const monthShort = (y, m) => new Date(y, m, 1).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
 const plural = (n, s, p) => `${n} ${n === 1 ? s : p}`;
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Conta o valor até o número final (efeito "odômetro")
+function animateMoney(el, cents) {
+  const from = Number.isFinite(el._v) ? el._v : 0;
+  el._v = cents;
+  cancelAnimationFrame(el._raf);
+  if (from === cents || reduceMotion()) {
+    el.textContent = fmt(cents);
+    return;
+  }
+  const start = performance.now();
+  const dur = 900;
+  const step = (now) => {
+    const p = Math.min(1, (now - start) / dur);
+    const e = 1 - Math.pow(1 - p, 4);
+    el.textContent = fmt(Math.round(from + (cents - from) * e));
+    if (p < 1) el._raf = requestAnimationFrame(step);
+  };
+  el._raf = requestAnimationFrame(step);
+}
+
+// Reinicia uma animação CSS baseada em classe
+function replay(el, ...classes) {
+  if (!el) return;
+  el.classList.remove(...classes);
+  void el.offsetWidth;
+  el.classList.add(...classes);
+}
+
+// Fecha um <dialog> com animação de saída
+function closeDialog(dlg) {
+  if (!dlg || !dlg.open || dlg.classList.contains('closing')) return;
+  if (reduceMotion()) return dlg.close();
+  dlg.classList.add('closing');
+  setTimeout(() => {
+    dlg.classList.remove('closing');
+    dlg.close();
+  }, 200);
+}
 
 function parseMoney(input) {
   let s = String(input ?? '').replace(/[R$\s]/g, '');
@@ -313,7 +353,9 @@ function go(route) {
 function render() {
   if (!state.user) return;
   const { y, m } = state.view;
-  $('#monthLabel').textContent = monthName(y, m);
+  $('#monthLabel').textContent = matchMedia('(max-width: 360px)').matches
+    ? new Date(y, m, 1).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }).replace('.', '').replace(' de ', ' ').replace(/^./, (c) => c.toUpperCase())
+    : monthName(y, m);
   $('#pageTitle').textContent = ROUTES[state.route].title;
   $('#monthPicker').style.visibility = state.route === 'configuracoes' ? 'hidden' : '';
   $$('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === state.route));
@@ -329,7 +371,7 @@ function render() {
     configuracoes: 'Gerencie seu perfil, dados e segurança.',
   };
   $('#pageSubtitle').textContent = subtitles[state.route];
-  document.title = `${ROUTES[state.route].title} · Meu Bolso`;
+  document.title = `${ROUTES[state.route].title} · Controlador de Despesas`;
 
   renderBanner();
   renderSync();
@@ -337,7 +379,21 @@ function render() {
   if (state.route === 'lancamentos') renderTransactions();
   if (state.route === 'orcamentos') renderBudgetsPage();
   if (state.route === 'configuracoes') renderSettings();
+
+  // anima ao trocar de tela ou de mês (não a cada sincronização)
+  const key = `${state.route}|${y}-${m}`;
+  if (key !== lastAnimKey) {
+    const routeChanged = !lastAnimKey || lastAnimKey.split('|')[0] !== state.route;
+    lastAnimKey = key;
+    const v = $(`[data-view="${state.route}"]`);
+    if (routeChanged) replay(v, 'enter', 'anim');
+    else replay(v, 'anim');
+    clearTimeout(animTimer);
+    animTimer = setTimeout(() => v.classList.remove('enter', 'anim'), 1800);
+  }
 }
+let lastAnimKey = '';
+let animTimer;
 
 function renderSync() {
   const el = $('#syncStatus');
@@ -432,11 +488,11 @@ function renderDashboard() {
 
   // KPIs
   const kb = $('#kBalance');
-  kb.textContent = fmt(t.balance);
+  animateMoney(kb, t.balance);
   kb.classList.toggle('neg', t.balance < 0);
   $('#kBalanceSub').textContent = t.income > 0 ? (t.balance >= 0 ? `Sobrou ${pct(t.balance / t.income)} da sua renda` : `Gastou ${pct(-t.balance / t.income)} além da renda`) : t.expense ? 'Cadastre suas receitas' : 'Comece registrando seus lançamentos';
-  $('#kIncome').textContent = fmt(t.income);
-  $('#kExpense').textContent = fmt(t.expense);
+  animateMoney($('#kIncome'), t.income);
+  animateMoney($('#kExpense'), t.expense);
   $('#kIncomeSub').innerHTML = compareBadge(t.income, tp.income, true) || plural(list.filter((x) => x.type === 'income').length, 'lançamento', 'lançamentos');
   $('#kExpenseSub').innerHTML = compareBadge(t.expense, tp.expense, false) || plural(list.filter((x) => x.type === 'expense').length, 'lançamento', 'lançamentos');
 
@@ -448,15 +504,15 @@ function renderDashboard() {
     const variable = list.filter((x) => x.type === 'expense' && !x.fixed && x.date <= todayISO()).reduce((s, x) => s + x.amount, 0);
     const proj = Math.round((variable / day) * dim) + fixedTotal + pendFixed;
     $('#kProjLabel').textContent = 'Projeção do mês';
-    $('#kProj').textContent = t.expense || pendFixed ? fmt(proj) : '—';
+    setProj(t.expense || pendFixed ? proj : null);
     $('#kProjSub').textContent = t.income && t.expense ? (proj > t.income ? 'Acima da renda no ritmo atual' : `No ritmo atual, sobram ${fmt(t.income - proj)}`) : `Dia ${day} de ${dim}`;
   } else if (new Date(y, m, 1) > now()) {
     $('#kProjLabel').textContent = 'Fixas previstas';
-    $('#kProj').textContent = fmt(fixedTotal + pendFixed);
+    setProj(fixedTotal + pendFixed);
     $('#kProjSub').textContent = 'Com base nos lançamentos fixos';
   } else {
     $('#kProjLabel').textContent = 'Média diária';
-    $('#kProj').textContent = t.expense ? fmt(Math.round(t.expense / dim)) : '—';
+    setProj(t.expense ? Math.round(t.expense / dim) : null);
     $('#kProjSub').textContent = `Gasto médio em ${dim} dias`;
   }
 
@@ -465,6 +521,14 @@ function renderDashboard() {
   renderRecent(list);
   renderInsights(list, t, tp);
   renderBudgetSummary(list);
+}
+
+function setProj(v) {
+  const el = $('#kProj');
+  if (v == null) {
+    el._v = NaN;
+    el.textContent = '—';
+  } else animateMoney(el, v);
 }
 
 function compareBadge(cur, prev, higherIsGood) {
@@ -505,7 +569,7 @@ function renderCashflow() {
       const he = bottom - yOf(mo.expense);
       const r = (h) => Math.min(5, h / 2);
       const bar = (bx, h, color) => (h > 0 ? `<path class="bar" d="M${bx},${bottom} v${-(h - r(h))} q0,${-r(h)} ${r(h)},${-r(h)} h${bw - 2 * r(h)} q${r(h)},0 ${r(h)},${r(h)} v${h - r(h)} z" fill="${color}" opacity="${sel ? 1 : 0.5}"/>` : '');
-      return `<g class="col" data-month="${mo.y}-${mo.m}" style="cursor:pointer">
+      return `<g class="col" data-month="${mo.y}-${mo.m}" style="cursor:pointer;--d:${i}">
         <rect class="hit" x="${x - colW / 2 + 4}" y="${top}" width="${colW - 8}" height="${bottom - top + 28}" rx="8"/>
         ${bar(x - bw - 2, hi, 'var(--income)')}${bar(x + 2, he, 'var(--expense)')}
         <text x="${x}" y="${bottom + 20}" text-anchor="middle" style="${sel ? 'font-weight:700;fill:var(--text)' : ''}">${monthShort(mo.y, mo.m)}</text>
@@ -547,13 +611,13 @@ function renderDonut(list, t) {
     .join('');
   wrap.innerHTML = `<div class="donut-box">
     <svg viewBox="0 0 180 180" role="img" aria-label="Gastos por categoria">
-      <circle r="${r}" cx="90" cy="90" fill="none" stroke="var(--surface-3)" stroke-width="22"/>${segs}
+      <circle r="${r}" cx="90" cy="90" fill="none" stroke="var(--surface-3)" stroke-width="22"/><g class="segs">${segs}</g>
       <text x="90" y="88" text-anchor="middle" class="donut-value">${fmtC(t.expense)}</text>
       <text x="90" y="106" text-anchor="middle" class="donut-label">em despesas</text>
     </svg>
     <ul class="legend">${items
       .map(
-        (it) => `<li><button data-cat="${it.cat.id}" title="Ver lançamentos">
+        (it, i) => `<li style="--i:${i}"><button data-cat="${it.cat.id}" title="Ver lançamentos">
           <span class="dot" style="background:${it.cat.color}"></span>
           <span class="name">${esc(it.cat.name)}</span>
           <span class="pct">${pct(it.total / t.expense)}</span>
@@ -562,10 +626,10 @@ function renderDonut(list, t) {
       .join('')}</ul></div>`;
 }
 
-function txRow(t, showDate = false) {
+function txRow(t, showDate = false, i = 0) {
   const c = catById(t.category);
   const d = new Date(t.date + 'T12:00:00');
-  return `<button class="tx" data-id="${esc(t.id)}">
+  return `<button class="tx" data-id="${esc(t.id)}" style="--i:${Math.min(i, 14)}">
     <span class="cat-ico" style="background:${c.color}1f">${c.emoji}</span>
     <span class="tx-main">
       <span class="tx-desc">${esc(t.description)}${t.fixed ? '<span class="chip">Fixa</span>' : ''}${t._pending ? '<span class="chip pending" title="Aguardando sincronização">Sincronizando</span>' : ''}</span>
@@ -594,7 +658,7 @@ function renderRecent(list) {
     );
     return;
   }
-  wrap.innerHTML = [...list].sort(sortTx).slice(0, 6).map((t) => txRow(t, true)).join('');
+  wrap.innerHTML = [...list].sort(sortTx).slice(0, 6).map((t, i) => txRow(t, true, i)).join('');
 }
 
 function renderBudgetSummary(list) {
@@ -608,15 +672,15 @@ function renderBudgetSummary(list) {
   wrap.innerHTML = budgets
     .map(([id, limit]) => ({ c: catById(id), limit, used: spent[id] || 0 }))
     .sort((a, b) => b.used / b.limit - a.used / a.limit)
-    .map(budgetCard)
+    .map((b, i) => budgetCard(b, i))
     .join('');
 }
 
-function budgetCard({ c, limit, used }) {
+function budgetCard({ c, limit, used }, i = 0) {
   const ratio = limit ? used / limit : 0;
   const cls = ratio > 1 ? 'over' : ratio >= 0.8 ? 'warn' : '';
   const left = limit - used;
-  return `<div class="b-item">
+  return `<div class="b-item" style="--i:${i}">
     <div class="b-top"><span class="cat-ico" style="background:${c.color}1f">${c.emoji}</span><span class="b-name">${esc(c.name)}</span><span class="b-pct ${cls}">${pct(ratio)}</span></div>
     <div class="progress ${cls}"><i style="width:${Math.min(ratio, 1) * 100}%"></i></div>
     <div class="b-nums"><span>${fmt(used)} de ${fmt(limit)}</span><span class="${left < 0 ? 'neg' : ''}">${left >= 0 ? `Restam ${fmt(left)}` : `Excedeu ${fmt(-left)}`}</span></div>
@@ -696,7 +760,7 @@ function renderInsights(list, t, tp) {
 }
 
 function paintInsights(items) {
-  $('#insights').innerHTML = items.map((i) => `<li class="${i.kind}"><span class="ins-ico">${i.emoji}</span><span>${i.html}</span></li>`).join('');
+  $('#insights').innerHTML = items.map((i, n) => `<li class="${i.kind}" style="--i:${n}"><span class="ins-ico">${i.emoji}</span><span>${i.html}</span></li>`).join('');
 }
 
 /* =========================================================
@@ -739,6 +803,7 @@ function renderTransactions() {
   const today = todayISO();
   const yest = isoOf(new Date(Date.now() - 864e5));
   let html = '';
+  let idx = 0;
   for (const [date, items] of groups) {
     const d = new Date(date + 'T12:00:00');
     let label = d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
@@ -747,7 +812,7 @@ function renderTransactions() {
     const dt = totals(items);
     const net = dt.income - dt.expense;
     html += `<div class="tx-group"><span>${esc(label)}</span><span class="${net < 0 ? '' : 'pos'}">${net < 0 ? '− ' + fmt(-net) : '+ ' + fmt(net)}</span></div>`;
-    html += items.map((t) => txRow(t)).join('');
+    html += items.map((t) => txRow(t, false, idx++)).join('');
   }
   wrap.innerHTML = html;
 }
@@ -765,13 +830,13 @@ function renderBudgetsPage() {
   const dirty = grid.dataset.dirty === '1';
 
   grid.innerHTML = CATEGORIES.expense
-    .map((c) => {
+    .map((c, i) => {
       const limit = budgets[c.id] || 0;
       const used = spent[c.id] || 0;
       const ratio = limit ? used / limit : 0;
       const cls = ratio > 1 ? 'over' : ratio >= 0.8 ? 'warn' : '';
       const val = dirty ? currentValues[c.id] ?? '' : limit ? centsToInput(limit) : '';
-      return `<div class="b-item">
+      return `<div class="b-item" style="--i:${i}">
         <div class="b-top"><span class="cat-ico" style="background:${c.color}1f">${c.emoji}</span><span class="b-name">${esc(c.name)}</span>${limit ? `<span class="b-pct ${cls}">${pct(ratio)}</span>` : ''}</div>
         ${limit ? `<div class="progress ${cls}"><i style="width:${Math.min(ratio, 1) * 100}%"></i></div>` : ''}
         <div class="b-nums"><span>Gasto no mês: <strong>${fmt(used)}</strong></span>${limit ? `<span class="${limit - used < 0 ? 'neg' : ''}">${limit - used >= 0 ? 'Restam ' + fmt(limit - used) : 'Excedeu ' + fmt(used - limit)}</span>` : ''}</div>
@@ -824,7 +889,13 @@ function renderSettings() {
   $('#changePw').hidden = !isPassword;
 }
 
-function applyTheme(pref) {
+function applyTheme(pref, animate = true) {
+  if (animate && !reduceMotion()) {
+    const html = document.documentElement;
+    html.classList.add('theme-anim');
+    clearTimeout(applyTheme._t);
+    applyTheme._t = setTimeout(() => html.classList.remove('theme-anim'), 550);
+  }
   localStorage.setItem('meubolso:theme', pref);
   const t = pref === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : pref;
   document.documentElement.dataset.theme = t;
@@ -937,7 +1008,7 @@ function bindTxDialog() {
     toast(existing ? 'Lançamento atualizado.' : tx.type === 'expense' ? 'Despesa adicionada.' : 'Receita adicionada.');
     const [yy, mm] = date.split('-').map(Number);
     state.view = { y: yy, m: mm - 1 };
-    txDialog.close();
+    closeDialog(txDialog);
     render();
   });
 
@@ -946,7 +1017,7 @@ function bindTxDialog() {
     if (!t) return;
     const uid = state.user.uid;
     fb.removeTx(uid, t.id).catch(showError);
-    txDialog.close();
+    closeDialog(txDialog);
     toast('Lançamento excluído.', 'Desfazer', () => fb.saveTx(uid, t).catch(showError));
   });
 }
@@ -980,7 +1051,7 @@ function confirmDialog({ title, text, okLabel = 'Confirmar', danger = false, pas
     const cleanup = () => {
       form.removeEventListener('submit', onSubmit);
       dlg.removeEventListener('close', onClose);
-      if (dlg.open) dlg.close();
+      closeDialog(dlg);
     };
     form.addEventListener('submit', onSubmit);
     dlg.addEventListener('close', onClose);
@@ -1009,13 +1080,13 @@ function exportCSV(all) {
     const [y, m, d] = t.date.split('-');
     rows.push([`${d}/${m}/${y}`, t.type === 'expense' ? 'Despesa' : 'Receita', q(t.description), q(catById(t.category).name), q(t.method), ((t.type === 'expense' ? -t.amount : t.amount) / 100).toFixed(2).replace('.', ','), t.fixed ? 'Sim' : 'Não', q(t.notes)].join(';'));
   }
-  download(all ? 'meu-bolso-completo.csv' : `meu-bolso-${monthKey(state.view.y, state.view.m)}.csv`, '﻿' + rows.join('\r\n'), 'text/csv;charset=utf-8');
+  download(all ? 'controlador-despesas-completo.csv' : `controlador-despesas-${monthKey(state.view.y, state.view.m)}.csv`, '﻿' + rows.join('\r\n'), 'text/csv;charset=utf-8');
 }
 
 function backup() {
   const clean = state.txs.map(({ _pending, ...t }) => t);
-  const data = { app: 'meu-bolso', version: 2, exportedAt: new Date().toISOString(), profile: { name: state.profile?.name, budgets: state.profile?.budgets || {} }, transactions: clean };
-  download(`meu-bolso-backup-${todayISO()}.json`, JSON.stringify(data, null, 2), 'application/json');
+  const data = { app: 'controlador-de-despesas', version: 2, exportedAt: new Date().toISOString(), profile: { name: state.profile?.name, budgets: state.profile?.budgets || {} }, transactions: clean };
+  download(`controlador-despesas-backup-${todayISO()}.json`, JSON.stringify(data, null, 2), 'application/json');
   toast('Backup baixado.');
 }
 
@@ -1127,11 +1198,13 @@ function bindApp() {
   });
 
   $('#prevMonth').addEventListener('click', () => {
+    replay($('#monthLabel'), 'flip-prev');
     state.view = shiftMonth(state.view.y, state.view.m, -1);
     $('#budgetGrid').dataset.dirty = '';
     render();
   });
   $('#nextMonth').addEventListener('click', () => {
+    replay($('#monthLabel'), 'flip-next');
     state.view = shiftMonth(state.view.y, state.view.m, 1);
     $('#budgetGrid').dataset.dirty = '';
     render();
@@ -1144,7 +1217,7 @@ function bindApp() {
   $('#themeToggle').addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
   $$('#themeSeg button').forEach((b) => b.addEventListener('click', () => applyTheme(b.dataset.themeOpt)));
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-    if ((localStorage.getItem('meubolso:theme') || 'system') === 'system') applyTheme('system');
+    if ((localStorage.getItem('meubolso:theme') || 'system') === 'system') applyTheme('system', false);
   });
 
   $('#bannerAction').addEventListener('click', onBannerAction);
@@ -1176,11 +1249,11 @@ function bindApp() {
     }
     if (t.closest('[data-go]')) return go(t.closest('[data-go]').dataset.go);
     if (t.closest('[data-logout]')) return doLogout();
-    if (t.closest('[data-close]')) return t.closest('dialog')?.close();
+    if (t.closest('[data-close]')) return closeDialog(t.closest('dialog'));
   });
 
   // fechar modal clicando fora
-  $$('dialog').forEach((d) => d.addEventListener('click', (e) => e.target === d && d.close()));
+  $$('dialog').forEach((d) => d.addEventListener('click', (e) => e.target === d && closeDialog(d)));
 
   // filtros
   $('#search').addEventListener('input', (e) => {
@@ -1248,7 +1321,7 @@ function bindApp() {
       if (!Array.isArray(parsed?.transactions)) throw new Error('formato');
       await importList(parsed.transactions, parsed.budgets || parsed.profile?.budgets, 'arquivo de backup');
     } catch {
-      toast('Arquivo inválido. Use um backup gerado pelo Meu Bolso.');
+      toast('Arquivo inválido. Use um backup gerado pelo Controlador de Despesas.');
     }
   });
 
@@ -1296,6 +1369,14 @@ function bindApp() {
     else if (e.key === 'ArrowRight') $('#nextMonth').click();
   });
 
+  const topbar = $('.topbar');
+  window.addEventListener('scroll', () => topbar.classList.toggle('scrolled', window.scrollY > 4), { passive: true });
+  let rz;
+  window.addEventListener('resize', () => {
+    clearTimeout(rz);
+    rz = setTimeout(() => state.user && render(), 150);
+  });
+
   window.addEventListener('online', render);
   window.addEventListener('offline', render);
 }
@@ -1311,7 +1392,7 @@ async function doLogout() {
    Início
    ========================================================= */
 function boot() {
-  applyTheme(localStorage.getItem('meubolso:theme') || 'system');
+  applyTheme(localStorage.getItem('meubolso:theme') || 'system', false);
   if (!fb.isConfigured) return showScreen('setup');
   readRoute();
   bindAuth();
