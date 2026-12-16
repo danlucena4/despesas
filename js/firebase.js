@@ -57,6 +57,8 @@ export async function signUp(name, email, password) {
   const cred = await createUserWithEmailAndPassword(auth, email, password);
   await updateProfile(cred.user, { displayName: name });
   await ensureProfile(cred.user, name);
+  // garante o nome digitado mesmo que o perfil tenha sido criado antes por outra via
+  await setDoc(doc(db, 'users', cred.user.uid), { name }, { merge: true });
   return cred.user;
 }
 
@@ -100,12 +102,12 @@ async function ensureProfile(user, name) {
   }
 }
 
-export function watchProfile(uid, cb, onError) {
+export function watchProfile(uid, cb, onError, fallbackName) {
   return onSnapshot(
     doc(db, 'users', uid),
     async (snap) => {
       if (!snap.exists()) {
-        await ensureProfile(auth.currentUser);
+        if (auth.currentUser) await ensureProfile(auth.currentUser, fallbackName?.()).catch(onError);
         return;
       }
       cb(snap.data());

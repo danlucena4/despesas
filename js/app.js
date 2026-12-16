@@ -246,7 +246,8 @@ function startSession(user) {
         renderUser();
         if (state.loaded) render();
       },
-      showError
+      showError,
+      () => pendingSignupName || user.displayName
     )
   );
   state.unsubs.push(
