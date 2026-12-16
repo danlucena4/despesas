@@ -1,6 +1,6 @@
 // Controlador de Despesas — aplicação principal
-import * as fb from './firebase.js?v=3';
-import { CATEGORIES, ALL_CATS, catById } from './categories.js?v=3';
+import * as fb from './firebase.js?v=4';
+import { CATEGORIES, ALL_CATS, catById } from './categories.js?v=4';
 
 /* =========================================================
    Utilidades

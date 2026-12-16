@@ -7,16 +7,16 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Despesas" />
-  <link rel="apple-touch-icon" href="icon.svg?v=3" />
+  <link rel="apple-touch-icon" href="icon.svg?v=4" />
   <title>Controlador de Despesas · Controle financeiro pessoal</title>
   <meta name="description" content="Controle suas despesas e receitas com segurança. Seus dados salvos na nuvem, em qualquer aparelho." />
-  <meta name="theme-color" content="#4f46e5" />
-  <link rel="icon" href="icon.svg?v=3" type="image/svg+xml" />
-  <link rel="manifest" href="manifest.json?v=3" />
+  <meta name="theme-color" content="#111827" />
+  <link rel="icon" href="icon.svg?v=4" type="image/svg+xml" />
+  <link rel="manifest" href="manifest.json?v=4" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=3" />
+  <link rel="stylesheet" href="css/styles.css?v=4" />
   <script>
     (function () {
       try {
@@ -63,14 +63,14 @@
 
   <!-- Carregando -->
   <div id="splash" class="splash">
-    <img src="icon.svg?v=3" alt="" width="56" height="56" />
+    <img src="icon.svg?v=4" alt="" width="56" height="56" />
     <div class="spinner"></div>
   </div>
 
   <!-- Firebase ainda não configurado -->
   <section id="setupScreen" class="setup" hidden>
     <div class="setup-card">
-      <img src="icon.svg?v=3" alt="" width="48" height="48" />
+      <img src="icon.svg?v=4" alt="" width="48" height="48" />
       <h1>Quase lá!</h1>
       <p>O Controlador de Despesas precisa ser conectado a um projeto do Firebase para guardar contas e dados com segurança.</p>
       <p class="muted">Preencha <code>js/firebase-config.js</code> com as credenciais do seu projeto. O passo a passo está no README do repositório.</p>
@@ -80,8 +80,7 @@
   <!-- Login / cadastro -->
   <section id="authScreen" class="auth" hidden>
     <div class="auth-hero">
-      <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
-      <div class="auth-brand"><img src="icon.svg?v=3" alt="" width="42" height="42" /><span class="wordmark"><strong>Controlador</strong><span>de Despesas</span></span></div>
+      <div class="auth-brand"><img src="icon.svg?v=4" alt="" width="42" height="42" /><span class="wordmark"><strong>Controlador</strong><span>de Despesas</span></span></div>
       <div class="auth-hero-body">
         <h1>Seu dinheiro organizado, <em>sem complicação.</em></h1>
         <p>Registre gastos e receitas em segundos, acompanhe orçamentos e receba sugestões para guardar mais todo mês.</p>
@@ -97,7 +96,7 @@
 
     <div class="auth-panel">
       <div class="auth-card">
-        <div class="auth-brand mobile-only"><img src="icon.svg?v=3" alt="" width="40" height="40" /><span class="wordmark"><strong>Controlador</strong><span>de Despesas</span></span></div>
+        <div class="auth-brand mobile-only"><img src="icon.svg?v=4" alt="" width="40" height="40" /><span class="wordmark"><strong>Controlador</strong><span>de Despesas</span></span></div>
         <h2 id="authTitle">Bem-vindo de volta</h2>
         <p class="muted" id="authSubtitle">Entre para ver suas finanças.</p>
 
@@ -140,7 +139,7 @@
   <!-- App -->
   <div id="appShell" class="shell" hidden>
     <aside class="sidebar">
-      <div class="sb-brand"><img src="icon.svg?v=3" alt="" width="36" height="36" /><span class="wordmark"><strong>Controlador</strong><span>de Despesas</span></span></div>
+      <div class="sb-brand"><img src="icon.svg?v=4" alt="" width="36" height="36" /><span class="wordmark"><strong>Controlador</strong><span>de Despesas</span></span></div>
       <nav class="sb-nav">
         <a href="#/painel" data-nav="painel"><svg class="i"><use href="#i-dashboard"/></svg>Visão geral</a>
         <a href="#/lancamentos" data-nav="lancamentos"><svg class="i"><use href="#i-receipt"/></svg>Lançamentos</a>
@@ -161,7 +160,7 @@
     <div class="main">
       <header class="topbar">
         <div class="topbar-title">
-          <div class="mobile-brand"><img src="icon.svg?v=3" alt="" width="30" height="30" /></div>
+          <div class="mobile-brand"><img src="icon.svg?v=4" alt="" width="30" height="30" /></div>
           <div>
             <h1 id="pageTitle">Visão geral</h1>
             <p id="pageSubtitle" class="muted">&nbsp;</p>
@@ -427,6 +426,6 @@
     <button id="toastAction" class="toast-action" hidden></button>
   </div>
 
-  <script type="module" src="js/app.js?v=3"></script>
+  <script type="module" src="js/app.js?v=4"></script>
 </body>
 </html>
