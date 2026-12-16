@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meu Bolso · Controle de despesas</title>
+  <meta name="description" content="Controle simples das suas despesas e receitas, direto no navegador." />
+  <meta name="theme-color" content="#0f766e" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+  <script>
+    // aplica o tema antes de renderizar para evitar "piscar"
+    (function () {
+      try {
+        var d = JSON.parse(localStorage.getItem('meubolso:v1') || '{}');
+        var t = (d.settings && d.settings.theme) || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="icon.svg" alt="" width="32" height="32" />
+      <span>Meu Bolso</span>
+    </div>
+    <div class="month-nav" aria-label="Mês selecionado">
+      <button class="icon-btn" id="prevMonth" aria-label="Mês anterior">‹</button>
+      <button class="month-label" id="monthLabel" title="Voltar para o mês atual">—</button>
+      <button class="icon-btn" id="nextMonth" aria-label="Próximo mês">›</button>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="themeToggle" aria-label="Alternar tema" title="Alternar tema">◐</button>
+      <button class="icon-btn" id="menuBtn" aria-label="Mais opções" title="Mais opções">⋯</button>
+      <div class="menu" id="menu" hidden>
+        <button data-action="budgets">🎯 Definir orçamentos</button>
+        <button data-action="export-csv">📄 Exportar CSV (mês)</button>
+        <button data-action="export-csv-all">📄 Exportar CSV (tudo)</button>
+        <button data-action="backup">💾 Baixar backup</button>
+        <button data-action="restore">📂 Restaurar backup</button>
+        <hr />
+        <button data-action="clear" class="danger">🗑️ Apagar todos os dados</button>
+      </div>
+      <input type="file" id="restoreInput" accept="application/json,.json" hidden />
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="cards" aria-label="Resumo do mês">
+      <article class="card stat income">
+        <span class="stat-label">Receitas</span>
+        <strong class="stat-value" id="sumIncome">R$ 0,00</strong>
+        <span class="stat-sub" id="subIncome">&nbsp;</span>
+      </article>
+      <article class="card stat expense">
+        <span class="stat-label">Despesas</span>
+        <strong class="stat-value" id="sumExpense">R$ 0,00</strong>
+        <span class="stat-sub" id="subExpense">&nbsp;</span>
+      </article>
+      <article class="card stat balance">
+        <span class="stat-label">Saldo do mês</span>
+        <strong class="stat-value" id="sumBalance">R$ 0,00</strong>
+        <span class="stat-sub" id="subBalance">&nbsp;</span>
+      </article>
+      <article class="card stat projection">
+        <span class="stat-label" id="projLabel">Projeção de gastos</span>
+        <strong class="stat-value" id="sumProjection">—</strong>
+        <span class="stat-sub" id="subProjection">&nbsp;</span>
+      </article>
+    </section>
+
+    <div class="banner" id="fixedBanner" hidden>
+      <span id="fixedBannerText"></span>
+      <div class="banner-actions">
+        <button class="btn small" id="launchFixed">Lançar agora</button>
+        <button class="btn small ghost" id="dismissFixed">Agora não</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <section class="card panel transactions-panel">
+        <div class="panel-head">
+          <h2>Lançamentos</h2>
+          <button class="btn primary" id="addBtn">+ Novo lançamento</button>
+        </div>
+        <div class="filters">
+          <input type="search" id="search" placeholder="Buscar descrição..." aria-label="Buscar" />
+          <select id="filterType" aria-label="Filtrar por tipo">
+            <option value="all">Todos</option>
+            <option value="expense">Despesas</option>
+            <option value="income">Receitas</option>
+          </select>
+          <select id="filterCategory" aria-label="Filtrar por categoria">
+            <option value="all">Todas as categorias</option>
+          </select>
+        </div>
+        <div id="txList" class="tx-list"></div>
+        <div id="emptyState" class="empty" hidden>
+          <div class="empty-emoji">🪙</div>
+          <p><strong>Nenhum lançamento neste mês.</strong></p>
+          <p class="muted">Comece adicionando suas receitas e despesas. Quanto mais você registra, melhores ficam as sugestões.</p>
+          <div class="empty-actions">
+            <button class="btn primary" id="emptyAdd">+ Adicionar o primeiro</button>
+            <button class="btn ghost" id="loadDemo">Ver com dados de exemplo</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="side">
+        <section class="card panel">
+          <div class="panel-head"><h2>Para onde vai o dinheiro</h2></div>
+          <div id="donutWrap" class="donut-wrap"></div>
+        </section>
+
+        <section class="card panel">
+          <div class="panel-head">
+            <h2>Orçamentos</h2>
+            <button class="btn small ghost" id="editBudgets">Editar</button>
+          </div>
+          <div id="budgetList" class="budget-list"></div>
+        </section>
+
+        <section class="card panel">
+          <div class="panel-head"><h2>💡 Sugestões</h2></div>
+          <ul id="insights" class="insights"></ul>
+        </section>
+
+        <section class="card panel">
+          <div class="panel-head"><h2>Últimos 6 meses</h2></div>
+          <div id="barsWrap"></div>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="foot">
+      Seus dados ficam salvos apenas neste navegador. Faça um <a href="#" id="footBackup">backup</a> de vez em quando.
+    </footer>
+  </main>
+
+  <button class="fab" id="fab" aria-label="Novo lançamento">+</button>
+
+  <!-- Modal de lançamento -->
+  <dialog id="txDialog">
+    <form id="txForm" method="dialog" novalidate>
+      <h3 id="txDialogTitle">Novo lançamento</h3>
+      <div class="type-toggle" role="radiogroup" aria-label="Tipo">
+        <label><input type="radio" name="type" value="expense" checked /><span>Despesa</span></label>
+        <label><input type="radio" name="type" value="income" /><span>Receita</span></label>
+      </div>
+      <label class="field">
+        <span>Valor</span>
+        <input name="amount" id="amountInput" inputmode="decimal" autocomplete="off" placeholder="0,00" required />
+      </label>
+      <label class="field">
+        <span>Descrição</span>
+        <input name="description" maxlength="80" placeholder="Ex.: Mercado da semana" required list="descSuggestions" />
+        <datalist id="descSuggestions"></datalist>
+      </label>
+      <div class="row">
+        <label class="field">
+          <span>Categoria</span>
+          <select name="category" id="categorySelect"></select>
+        </label>
+        <label class="field">
+          <span>Data</span>
+          <input type="date" name="date" required />
+        </label>
+      </div>
+      <div class="row">
+        <label class="field">
+          <span>Forma de pagamento</span>
+          <select name="method">
+            <option>Pix</option>
+            <option>Cartão de crédito</option>
+            <option>Cartão de débito</option>
+            <option>Dinheiro</option>
+            <option>Boleto</option>
+            <option>Transferência</option>
+          </select>
+        </label>
+        <label class="field check">
+          <input type="checkbox" name="fixed" />
+          <span>Fixa (repete todo mês)</span>
+        </label>
+      </div>
+      <label class="field">
+        <span>Observação <em class="muted">(opcional)</em></span>
+        <input name="notes" maxlength="140" />
+      </label>
+      <p class="form-error" id="formError" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn ghost danger" id="deleteTx" hidden>Excluir</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn primary">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal de orçamentos -->
+  <dialog id="budgetDialog">
+    <form id="budgetForm" method="dialog">
+      <h3>Orçamento mensal por categoria</h3>
+      <p class="muted">Defina um limite de gasto para as categorias que quer acompanhar. Deixe em branco para não acompanhar.</p>
+      <div id="budgetFields" class="budget-fields"></div>
+      <div class="dialog-actions">
+        <span class="spacer"></span>
+        <button type="button" class="btn ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn primary">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+    <span id="toastText"></span>
+    <button id="toastAction" class="toast-action" hidden></button>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
